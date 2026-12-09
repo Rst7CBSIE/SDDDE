@@ -8,7 +8,7 @@
 #define _USE_MATH_DEFINES
 #include <math.h>
 
-#define NO_PLAYER
+//#define NO_PLAYER
 
 #define FADE_TO_BLACK
 
@@ -23,7 +23,10 @@
 //#define CMODE256
 
 //Use 32 colors with pallette
-#define CMODE_PAL32
+//#define CMODE_PAL32
+
+//Use HAM
+#define CMODE_4K
 
 extern uint32_t TPALLETTE[32];
 
@@ -153,7 +156,7 @@ typedef struct RFACE
     struct RFACE* next;
 }RFACE;
 
-extern FIXP32 IMATRIX[256 * 3 * 3];
+//extern FIXP32 IMATRIX[256 * 3 * 3];
 
 
 #if 1
@@ -190,7 +193,7 @@ extern FIXP32 IMATRIX[256 * 3 * 3];
 #endif
 
 #define CamDisp_X (0)
-#define CamDisp_Y (-512)
+#define CamDisp_Y (-256)
 #define CamDisp_Z (-512)
 
 
@@ -231,7 +234,7 @@ extern FIXP32 Scene_min_Z;
 #ifdef CMODE_PAL32
 #define SKY_COLOR2 (0UL)
 #else
-#define SKY_COLOR2 (22UL)
+#define SKY_COLOR2 (0UL)
 #endif
 //#define SKY_COLOR (0x2BUL)
 #define SKY_COLOR (0)

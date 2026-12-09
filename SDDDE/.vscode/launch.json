@@ -7,9 +7,9 @@
             "preLaunchTask": "compile",
             "name": "Amiga 1200",
             "config": "A1200",
-            //"fastmem": "4M",
+            "fastmem": "4M",
             "program": "${workspaceFolder}/a.mingw",
-            "kickstart": "D:/ZX/KICK31.rom",
+            "kickstart": "E:/ZX/KICK31.rom",
             "internalConsoleOptions": "openOnSessionStart"
         }/*,
         {

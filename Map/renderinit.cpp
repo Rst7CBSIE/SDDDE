@@ -93,6 +93,56 @@ void LoadTextureFile(void)
 #endif
 }
 
+uint8_t Interleaved4[256];
+
+static int enhance(int v)
+{
+    v -= 128;
+    v += v >> 2;
+    v += 128;
+    if (v > 255) v = 255;
+    if (v < 0) v = 0;
+    return v;
+}
+
+void LoadTexture4096(void)
+{
+    for (int i = 0; i < 256; i++)
+    {
+        Interleaved4[i] =
+            (i & 0x80 ? 0x80 : 0)
+            | (i & 0x40 ? 0x20 : 0)
+            | (i & 0x20 ? 0x08 : 0)
+            | (i & 0x10 ? 0x02 : 0);
+    }
+    uint8_t* D = Texture;
+    FILE* f = xfopen("textures4096_orig.bmp", "rb");
+    if (!f) return;
+    fseek(f, 0x36+256*512*3, SEEK_SET);
+    D += 256 * 511;
+    for (int i = 0; i < 512; i++)
+    {
+        uint8_t buf[3 * 256];
+        fread(buf, 1, 3 * 256, f);
+        for (int x = 0; x < 256; x++)
+        {
+            int B = buf[x * 3 + 0];
+            int G = buf[x * 3 + 1];
+            int R = buf[x * 3 + 2];
+            R = enhance(R);
+            G = enhance(G);
+            B = enhance(B);
+            int b;
+            b = Interleaved4[G];
+            D[x] = b | (Interleaved4[R] >> 1);
+            D[x + 256 * 512] = b | (Interleaved4[B] >> 1);
+        }
+        D -= 256;
+    }
+    fclose(f);
+}
+
+
 FIXP32 Scene_max_X;
 FIXP32 Scene_min_X;
 FIXP32 Scene_max_Y;
@@ -206,7 +256,7 @@ TFACE* AllocFace(void)
     f->next = NULL;
     f->T = NULL;
     f->flags = 0;
-    f->avg_color = 0x33;
+    f->avg_color = 0x3333;
     f->vertexes[0].p = NULL;
     f->id = ++TFACE_ID;
     return f;
@@ -245,6 +295,68 @@ FIXP32 fast_sqrt64(FIXP64 v)
 //Посчитаем средний цвет грани
 static int tile_size = 32;
 
+#ifdef CMODE_4K
+void ComputeAvgColor(TFACE* face)
+{
+    int R, G, B, N;
+    R = 0;
+    G = 0;
+    B = 0;
+    N = 0;
+
+    TVERTEX* v;
+    int n;
+    n = 0;
+    UFIXP32 U, V;
+    UFIXP32 umin, vmin;
+    U = V = 0;
+    umin = 0xFFFF;
+    vmin = 0xFFFF;
+    for (v = face->vertexes; v->p; v++)
+    {
+        if (v->U < umin) umin = v->U;
+        if (v->V < vmin) vmin = v->V;
+        U += v->U;
+        V += v->V;
+        n++;
+    }
+    U /= n;
+    V /= n;
+    U &= (tile_size * 256) - 1;
+    V &= (tile_size * 256) - 1;
+    umin >>= 8;
+    vmin >>= 8;
+    for (FIXP32 u = 0; u < tile_size - 2; u++)
+    {
+        for (FIXP32 v = 0; v < tile_size - 2; v++)
+        {
+            uint8_t c;
+            c = face->T[(v + vmin) * 256 + (u + umin)];
+            extern uint8_t PALLETTE_80[256];
+            extern uint8_t PALLETTE_40[256];
+            G += PALLETTE_80[c];
+            R += PALLETTE_40[c];
+            c = face->T[(v + vmin + 512) * 256 + (u + umin)];
+            B += PALLETTE_40[c];
+            N++;
+        }
+    }
+    if (N)
+    {
+        int N2 = N >> 1;
+        R = (R + N2) / N;
+        G = (G + N2) / N;
+        B = (B + N2) / N;
+    }
+    int color;
+    color = Interleaved4[G];
+    color |= color << 8;
+    color |= Interleaved4[R] >> 1;
+    color |= Interleaved4[B] << 7;
+    face->avg_color = color;
+}
+
+#else
 void ComputeAvgColor(TFACE *face)
 {
     int counts[256];
@@ -255,34 +367,6 @@ void ComputeAvgColor(TFACE *face)
     max_count = 0;
     max_color = 0;
 
-#ifdef TILE32
-    for (FIXP32 u = 0; u < 32; u++)
-    {
-        for (FIXP32 v = 0; v < 32; v++)
-        {
-            uint8_t c;
-            c = face->T[v * 256 + u];
-            if (!c) continue;
-            counts[c]++;
-            if (counts[c] > max_count)
-            {
-                max_count = counts[c];
-                max_color = c;
-            }
-        }
-    }
-    face->avg_color = max_color;
-#ifdef FADE_TO_BLACK
-    max_color = SKY_COLOR;
-#endif
-    for (FIXP32 u = 0; u < 32; u++)
-    {
-        for (FIXP32 v = 0; v < 32; v++)
-        {
-            face->T[v * 256 + u + 0x20000] = max_color;
-        }
-    }
-#else
     TVERTEX* v;
     int n;
     n = 0;
@@ -336,8 +420,8 @@ void ComputeAvgColor(TFACE *face)
         }
     }
 #endif
-#endif
 }
+#endif
 
 //Посчитаем коэффициенты ABCD
 //Это и нормаль, и уравнение плоскости для упирания в стенки при движении
@@ -511,7 +595,11 @@ void DumpWorldForTarget(void)
         o.MY = ntohl(face->MY * 2);
         o.MZ = ntohl(face->MZ * 2);
         o.flags = ntohs(face->flags);
+#ifdef CMODE_4K
+        o.avg_color = ntohs(face->avg_color);
+#else
         o.avg_color = ntohs((face->avg_color & 0x3F) << 2);
+#endif
         o.T = ntohl((((uint32_t)(face->T - Texture)) >> 1) + 0x80000000);
         TVERTEX_TARGET* ov = o.vertexes;
         for (TVERTEX* v = face->vertexes; v->p; v++, ov++)
@@ -542,7 +630,11 @@ void LoadSpyro(void)
 {
     flog = fopen("load.log", "wt");
     SetWorkDir("spyro\\");
+#ifdef CMODE_4K
+    LoadTexture4096();
+#else
     LoadTextureFile();
+#endif
     FILE* f = xfopen("world.obj", "rt");
     char str[1024];
     unsigned int top_tvertex = 0;

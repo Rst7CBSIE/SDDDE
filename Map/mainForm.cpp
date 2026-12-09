@@ -13,11 +13,11 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     RenderAllocMemory();
     InitRender2D();
     InitRender3D();
-    //LoadSpyro();
+    //LoadOmni();
+    LoadSpyro();
 #ifndef NO_PLAYER
     CreatePlayerSprite();
 #endif
-    LoadOmni();
     Application::EnableVisualStyles();
     Application::SetCompatibleTextRenderingDefault(false);
     Application::Run(gcnew mainForm);
@@ -136,23 +136,23 @@ void mainForm::TimerProc(void)
 #ifdef NO_PLAYER
     memcpy(RMTX, RMTXp, sizeof(RMTX));
 #else
-    RotateMTX(RMTX, 0, -(RMTX[5] - 10000) >> 1, -RMTX[3] >> 1);
-    FIXP32 d;
-    d = (CamX - PlayerX) * RMTX[0] +
+    FIXP32 d_yaw,d_pitch;
+    d_yaw = (CamX - PlayerX) * RMTX[0] +
         (CamY - PlayerY) * RMTX[3] +
         (CamZ - PlayerZ) * RMTX[6];
-    //RotateMTX(RMTX, -d >> 12, -(RMTX[5] - 0x2000) >> 3, -RMTX[3] >> 3);
-    RotateMTX(RMTX, -d >> 12, 0, 0);
+    d_pitch = (CamX - PlayerX) * RMTX[1] +
+        (CamY - PlayerY) * RMTX[4] +
+        (CamZ - PlayerZ) * RMTX[7];
+    RotateMTX(RMTX, -d_yaw >> 12, -d_pitch >> 12, -RMTX[3] >> 1);
     NormalizeMTX(RMTX);
-    //UpdateRotMatrix(-d/10000.0f, -(RotMatrix[5]-0.5f)/10.0f, -RotMatrix[3]/10.0f);
 #endif
 #ifdef NO_PLAYER
     MovePlayer(CamDX, CamDY, CamDZ);
-    UpdateIMTX();
 #else
     MovePlayer(CamDX, CamDY+PSpeedY, CamDZ);
     //PSpeedY += Player_G;
 #endif
+    UpdateIMTX();
     {
         int x = 0;
         do

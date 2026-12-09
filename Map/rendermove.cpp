@@ -133,7 +133,7 @@ uint32_t* collision_list;
 
 static TFACE* collided_face;
 
-#if 0
+#if 1
 FIXP32 SD2leaf(FIXP32 X, FIXP32 Y, FIXP32 Z)
 {
     DBG("*** SD2leaf ***\n");

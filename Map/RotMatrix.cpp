@@ -1,24 +1,5 @@
 #include "render.h"
 
-#if 0
-void MulMatrixFIXP32(FIXP32* a, FIXP32* b)
-{
-    FIXP32 t0,t1,t2;
-    t0 = a[0] * b[0] + a[1] * b[3] + a[2] * b[6];
-    t1 = a[0] * b[1] + a[1] * b[4] + a[2] * b[7];
-    t2 = a[0] * b[2] + a[1] * b[5] + a[2] * b[8];
-    a[0] = t0>>14; a[1] = t1>>14; a[2] = t2>>14;
-    t0 = a[3] * b[0] + a[4] * b[3] + a[5] * b[6];
-    t1 = a[3] * b[1] + a[4] * b[4] + a[5] * b[7];
-    t2 = a[3] * b[2] + a[4] * b[5] + a[5] * b[8];
-    a[3] = t0>>14; a[4] = t1>>14; a[5] = t2>>14;
-    t0 = a[6] * b[0] + a[7] * b[3] + a[8] * b[6];
-    t1 = a[6] * b[1] + a[7] * b[4] + a[8] * b[7];
-    t2 = a[6] * b[2] + a[7] * b[5] + a[8] * b[8];
-    a[6] = t0>>14; a[7] = t1>>14; a[8] = t2>>14;
-}
-#endif
-
 FIXP32 RMTXp[9]=
 {
 #if 0
@@ -94,11 +75,12 @@ void ConstructBMATRIX(FIXP32* m)
     }
 }
 
-FIXP32 IMATRIX[256 * 3 * 3];
+//FIXP32 IMATRIX[256 * 3 * 3];
 
 void UpdateIMTX(void)
 {
     ConstructBMATRIX(RMTX);
+#if 0
     FIXP32* d = IMATRIX;
     //x-координата
     FIXP32 v0,v1,v2;
@@ -157,144 +139,10 @@ void UpdateIMTX(void)
         *d++ = v1; v1 += dv1;
         *d++ = v2; v2 += dv2;
     } while (--i);
-}
-
-#if 0
-//Считаем матрицу поворота
-void PrepareRotMatrix(float YAW, float PITCH, float ROLL)
-{
-    //Уже суммарный вариант, но оси не те
-    float Sx, Sy, Sz, Cx, Cy, Cz;
-    Sx = sinf(FM_PI * 2.0f * PITCH);
-    Cx = cosf(FM_PI * 2.0f * PITCH);
-    Sy = sinf(FM_PI * 2.0f * YAW);
-    Cy = cosf(FM_PI * 2.0f * YAW);
-    Sz = sinf(FM_PI * 2.0f * ROLL);
-    Cz = cosf(FM_PI * 2.0f * ROLL);
-    RotMatrix[0] = Cy * Cz;
-    RotMatrix[1] = -Cy * Sz;
-    RotMatrix[2] = Sy;
-    RotMatrix[3] = Cz * Sx * Sy + Cx * Sz;
-    RotMatrix[4] = Cx * Cz - Sx * Sy * Sz;
-    RotMatrix[5] = -Cy * Sx;
-    RotMatrix[6] = -Cx * Cz * Sy + Sx * Sz;
-    RotMatrix[7] = Cz * Sx + Cx * Sy * Sz;
-    RotMatrix[8] = Cx * Cy;
-    UpdateRMTX();
-}
-
-
-void PrepareRotMatrixFIXP32(FIXP32 *m, float YAW, float PITCH, float ROLL)
-{
-    //Уже суммарный вариант, но оси не те
-    float Sx, Sy, Sz, Cx, Cy, Cz;
-    float RotMatrix[9];
-    Sx = sinf(FM_PI * 2.0f * PITCH);
-    Cx = cosf(FM_PI * 2.0f * PITCH);
-    Sy = sinf(FM_PI * 2.0f * YAW);
-    Cy = cosf(FM_PI * 2.0f * YAW);
-    Sz = sinf(FM_PI * 2.0f * ROLL);
-    Cz = cosf(FM_PI * 2.0f * ROLL);
-    RotMatrix[0] = Cy * Cz;
-    RotMatrix[1] = -Cy * Sz;
-    RotMatrix[2] = Sy;
-    RotMatrix[3] = Cz * Sx * Sy + Cx * Sz;
-    RotMatrix[4] = Cx * Cz - Sx * Sy * Sz;
-    RotMatrix[5] = -Cy * Sx;
-    RotMatrix[6] = -Cx * Cz * Sy + Sx * Sz;
-    RotMatrix[7] = Cz * Sx + Cx * Sy * Sz;
-    RotMatrix[8] = Cx * Cy;
-    for (int i = 0; i < 9; i++)
-    {
-        m[i] = (FIXP32)(RotMatrix[i] * 16384.0f/* + 0.5f*/); //Два защитных бита
-    }
-}
 #endif
+}
 
 FIXP32 mtx_error;
-
-#if 0
-static void RotateAndNormalizeMatrix(float * RotMatrix, float YAW, float PITCH, float ROLL)
-{
-    float um[9];
-    //Проворот
-    um[0] = 1.0f;
-    um[1] = 0.0f;
-    um[2] = 0.0f;
-    um[3] = 0.0f;
-    um[4] = 1.0f;
-    um[5] = 0.0f;
-    um[6] = 0.0f;
-    um[7] = 0.0f;
-    um[8] = 1.0f;
-    float rm[9];
-    float s, c;
-    //Поворот по крену, вокруг оси Z
-    s = sinf(FM_PI * 2.0f * ROLL);
-    c = cosf(FM_PI * 2.0f * ROLL);
-    rm[0] = c; rm[1] = -s; rm[2] = 0;
-    rm[3] = s; rm[4] = c; rm[5] = 0;
-    rm[6] = 0; rm[7] = 0; rm[8] = 1;
-    MulMatrix(um, rm);
-    //Поворот по питчу, вокруг оси X
-    s = sinf(FM_PI * 2.0f * PITCH);
-    c = cosf(FM_PI * 2.0f * PITCH);
-    rm[0] = 1; rm[1] = 0; rm[2] = 0;
-    rm[3] = 0; rm[4] = c; rm[5] = s;
-    rm[6] = 0; rm[7] = -s; rm[8] = c;
-    MulMatrix(um, rm);
-    //Поворот по курсу, вокруг оси Y
-    s = sinf(FM_PI * 2.0f * -YAW);
-    c = cosf(FM_PI * 2.0f * -YAW);
-    rm[0] = c; rm[1] = 0; rm[2] = -s;
-    rm[3] = 0; rm[4] = 1; rm[5] = 0;
-    rm[6] = s; rm[7] = 0; rm[8] = c;
-    MulMatrix(um, rm);
-    //Обновляем матрицу поворота
-    MulMatrix(RotMatrix, um);
-    //Нормализация матрицы
-    float r;
-    //Сначала исправляем ошибки неортогональности осей x и y
-    r = RotMatrix[0] * RotMatrix[3] + RotMatrix[1] * RotMatrix[4] + RotMatrix[2] * RotMatrix[5];
-    mtx_error = r;
-    r = (-r) / 2.0f;
-    um[0] = RotMatrix[0];
-    um[1] = RotMatrix[1];
-    um[2] = RotMatrix[2];
-    RotMatrix[0] += RotMatrix[3] * r; RotMatrix[1] += RotMatrix[4] * r; RotMatrix[2] += RotMatrix[5] * r;
-    RotMatrix[3] += um[0] * r; RotMatrix[4] += um[1] * r; RotMatrix[5] += um[2] * r;
-    //Ось z считаем как векторное произведенние осей x и y
-    RotMatrix[6] = RotMatrix[1] * RotMatrix[5] - RotMatrix[2] * RotMatrix[4];
-    RotMatrix[7] = RotMatrix[2] * RotMatrix[3] - RotMatrix[0] * RotMatrix[5];
-    RotMatrix[8] = RotMatrix[0] * RotMatrix[4] - RotMatrix[1] * RotMatrix[3];
-    //Теперь каждую ось мы нормализуем, ибо ее длина должна быть равна 1
-    r = RotMatrix[0] * RotMatrix[0] + RotMatrix[1] * RotMatrix[1] + RotMatrix[2] * RotMatrix[2];
-    mtx_error += r;
-    r = 1.5f - r / 2.0f;
-    RotMatrix[0] *= r; RotMatrix[1] *= r; RotMatrix[2] *= r;
-    r = RotMatrix[3] * RotMatrix[3] + RotMatrix[4] * RotMatrix[4] + RotMatrix[5] * RotMatrix[5];
-    mtx_error += r;
-    r = 1.5f - r / 2.0f;
-    RotMatrix[3] *= r; RotMatrix[4] *= r; RotMatrix[5] *= r;
-    r = RotMatrix[6] * RotMatrix[6] + RotMatrix[7] * RotMatrix[7] + RotMatrix[8] * RotMatrix[8];
-    mtx_error += r;
-    r = 1.5f - r / 2.0f;
-    RotMatrix[6] *= r; RotMatrix[7] *= r; RotMatrix[8] *= r;
-}
-
-void UpdateRotMatrix(float YAW, float PITCH, float ROLL)
-{
-    RotateAndNormalizeMatrix(RotMatrix, YAW, PITCH, ROLL);
-    UpdateRMTX();
-    UpdateIMTX();
-}
-
-void UpdateRotMatrixP(float YAW, float PITCH, float ROLL)
-{
-    RotateAndNormalizeMatrix(RotMatrixP, YAW, PITCH, ROLL);
-    UpdateRMTXp();
-}
-#endif
 
 void RotateMTX(FIXP32* RM, FIXP32 YAW, FIXP32 PITCH, FIXP32 ROLL)
 {
@@ -304,20 +152,6 @@ void RotateMTX(FIXP32* RM, FIXP32 YAW, FIXP32 PITCH, FIXP32 ROLL)
     if (PITCH < -0x3FFF) PITCH = -0x3FFF;
     if (ROLL > 0x3FFF) ROLL = 0x3FFF;
     if (ROLL < -0x3FFF) ROLL = -0x3FFF;
-#if 0
-    FIXP32 um[9];
-    um[0] = 0x4000;
-    um[1] = -ROLL;
-    um[2] = YAW;
-    um[3] = ROLL;
-    um[4] = 0x4000;
-    um[5] = PITCH;
-    um[6] = -YAW;
-    um[7] = -PITCH;
-    um[8] = 0x4000;
-    MulMatrixFIXP32(RM, um);
-#endif
-
 #if 1
     FIXP32 t0, t1, t2;
 
@@ -412,12 +246,13 @@ void NormalizeMTX(FIXP32* RM)
     RM[8] = RM[8] * r >> 14;
 #endif
     //Сатурация
-#if 0
+#if 1
     for (int i = 0; i < 9; i++)
     {
         r = RM[i];
         if (r > 0x3FFF) r = 0x3FFF;
         else if (r < -0x3FFF) r = -0x3FFF;
+        RM[i] = r;
     }
 #endif
 }

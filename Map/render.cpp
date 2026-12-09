@@ -1661,7 +1661,7 @@ R_DATA** RenderF(TFACE **Q, R_DATA** pool, int Zmin)
             RVERTEX* v;
             //Создаем RFACE
             f = &(*pool++)->f;
-            f->T = face->avg_color | (blend << 8);
+            f->T = face->avg_color | (blend << 16);
             f->xmax = face->flags; //Сохраним флаги в поле xmax
             if (dump_file)
             {
@@ -2153,7 +2153,7 @@ TFACE* DecrunchPVS(FIXP32 X, FIXP32 Y, FIXP32 Z)
 {
     TFACE* list = NULL;
     KDTREE_NODE* node;
-    node = FindKDtreeNode(CamX, CamY, CamZ);
+    node = FindKDtreeNode(X, Y, Z);
     uint32_t idx;
     static uint32_t last_idx;
     idx = pvs_index[node - kd_tree];

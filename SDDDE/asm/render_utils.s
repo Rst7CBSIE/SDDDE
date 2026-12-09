@@ -319,7 +319,7 @@ BMD_VAL =	1048576/3
 |A2 - *camera_pos
 |A3 - scratch
 |A4 - counter
-bm_sz_bits	=	4
+bm_sz_bits	=	7
 ConstructBMATRIX_asm:
 	lea 	(a0,12*(128-(1<<bm_sz_bits))),a0
 	lea	12(a2),a4

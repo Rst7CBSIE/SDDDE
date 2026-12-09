@@ -16,7 +16,7 @@
 #define CLEAR_CHUNKY_BY_BLITTER
 
 //Use 32 colors mode
-#define CMODE_PAL32
+//#define CMODE_PAL32
 
 #ifdef CMODE_PAL32
 //Use only blitter for c2p in 32 colors mode
@@ -25,7 +25,7 @@
 #endif
 
 //For loading SPYRO uncomment and change bm_sz_bits	= 7 in render_utils.s
-//#define LOAD_SPYRO
+#define LOAD_SPYRO
 
 struct ExecBase *SysBase ALIGN4;
 volatile struct Custom * const custom=(struct Custom*)0xdff000;

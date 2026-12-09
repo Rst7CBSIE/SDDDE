@@ -7,6 +7,10 @@
 uint8_t ChunkScreenR[128 * 180];
 
 uint32_t PALLETTE[MAX_COLORS];
+
+uint8_t PALLETTE_80[256];
+uint8_t PALLETTE_40[256];
+
 void InitRender2D(void)
 {
     //FILE* f = fopen("pal64.gpl", "wt");
@@ -28,6 +32,21 @@ void InitRender2D(void)
         //fprintf(f, "%d %d %d\n", (color >> 16) & 0xFF, (color >> 8) & 0xFF, (color >> 0) & 0xFF);
     }
     //fclose(f);
+    for (int i = 0; i < 256; i++)
+    {
+        uint8_t c = 0;
+        if (i & 0x80) c += 0x88;
+        if (i & 0x20) c += 0x44;
+        if (i & 0x08) c += 0x22;
+        if (i & 0x02) c += 0x11;
+        PALLETTE_80[i] = c;
+        c = 0;
+        if (i & 0x40) c += 0x88;
+        if (i & 0x10) c += 0x44;
+        if (i & 0x04) c += 0x22;
+        if (i & 0x01) c += 0x11;
+        PALLETTE_40[i] = c;
+    }
 }
 
 static void Plot(FIXP32 x, FIXP32 y, uint16_t color)
@@ -171,6 +190,40 @@ void DrawXorLine(FIXP32 x1, FIXP32 y1, FIXP32 x2, FIXP32 y2, uint8_t color)
 
 uint32_t TPALLETTE[32];
 
+#ifdef CMODE_4K
+void C2P(uint32_t* d)
+{
+    uint8_t* ss = ChunkScreenR;// +128 * SCREEN_LEFT + SCREEN_TOP;
+    uint8_t* s = ss;
+    for (int y = 0; y < 128 * 4 - 1; y++)
+    {
+        uint32_t R = 0;
+        uint32_t G = 0;
+        uint32_t B = 0;
+        for (int x = 0; x < 180 * 4;)
+        {
+            int v = s[(y >> 2) + (x >> 2) * 128];
+            G = PALLETTE_80[v] << 8;
+            uint32_t c = 0xFF000000 | R | G | B;
+            d[x + y * 180 * 4] = c; x++;
+            d[x + y * 180 * 4] = c; x++;
+            if (x & 4)
+            {
+                B = PALLETTE_40[v] << 0;
+            }
+            else
+            {
+                R = PALLETTE_40[v] << 16;
+            }
+            c = 0xFF000000 | R | G | B;
+            d[x + y * 180 * 4] = c; x++;
+            d[x + y * 180 * 4] = c; x++;
+        }
+    }
+}
+
+
+#else
 void C2P(uint32_t *d)
 {
     uint8_t* ss = ChunkScreenR;// +128 * SCREEN_LEFT + SCREEN_TOP;
@@ -254,4 +307,4 @@ void C2P(uint32_t *d)
         //if ((y & 3) == 3) ss += SCRWIDTH;
     }
 }
-
+#endif

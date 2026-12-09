@@ -88,21 +88,6 @@ void InitRenderSlices(void)
 
 //#define MARK_EDGES
 
-static const uint32_t blends[16] =
-{
-    0x00000,0x00000,
-    0x00000,0x00000,
-
-    0x20000,0x00000,
-    0x00000,0x00000,
-
-    0x20000,0x00000,
-    0x00000,0x20000,
-
-    0x20000,0x20000,
-    0x00000,0x20000,
-};
-
 uint32_t *RenderSlices(uint32_t* Task)
 {
     int32_t j;
@@ -110,8 +95,6 @@ uint32_t *RenderSlices(uint32_t* Task)
     UFIXP32 UUuuuu = 0, VVvvvv = 0;
     uint8_t* D=NULL;
     static uint8_t* T = Texture;
-
-    static const uint32_t* bp = blends;
 
     uint16_t a;
     uint8_t color=0;
@@ -126,8 +109,6 @@ uint32_t *RenderSlices(uint32_t* Task)
         {
             if (!j) return SlicesBuffer; //Complete
             j -= 2;
-            size_t b = (j >> 17) & 3;
-            bp = blends + b * 4;
             T = Texture + (j & 0x1FFFF);
             continue;
         }
@@ -137,46 +118,37 @@ uint32_t *RenderSlices(uint32_t* Task)
         UUuuuu = (v >> 8) & 0xFFFF00;
         dUdudu = *Task++;
         dVdvdv = *Task++;
-        D = ChunkScreenR + (*Task++);
-
-        uint8_t* T0;
-        uint8_t* T1;
-
-        size_t tb;
-        tb = ((size_t)D >> 6) & 2;
-        T0 = T + bp[tb++];
-        T1 = T + bp[tb];
+        uint32_t ofs;
+        ofs = *Task++;
+        D = ChunkScreenR + ofs;
+        uint8_t* WT;
+        WT = T;
+        if (ofs & 128) WT += 256 * 512;
 
         v = j & 0xFFFF; //Счетчик
         j >>= 16;
 
-        if (((size_t)D ^ j) & 1)
-        {
-            uint8_t* t;
-            t = T0; T0 = T1; T1 = t;
-        }
-
         switch (j)
         {
-#define DO_COL(T) a = (UUuuuu >> 16) & 0xFF; a |= (VVvvvv>>8) & 0xFF00; *D++ = T[a]; UUuuuu += dUdudu; VVvvvv += dVdvdv;
+#define DO_COL() a = (UUuuuu >> 16) & 0xFF; a |= (VVvvvv>>8) & 0xFF00; *D++ = WT[a]; UUuuuu += dUdudu; VVvvvv += dVdvdv;
         case -16:
         L1:
-            DO_COL(T0);
-        case -15:    DO_COL(T1);
-        case -14:    DO_COL(T0);
-        case -13:    DO_COL(T1);
-        case -12:    DO_COL(T0);
-        case -11:    DO_COL(T1);
-        case -10:    DO_COL(T0);
-        case -9:    DO_COL(T1);
-        case -8:    DO_COL(T0);
-        case -7:    DO_COL(T1);
-        case -6:    DO_COL(T0);
-        case -5:    DO_COL(T1);
-        case -4:    DO_COL(T0);
-        case -3:    DO_COL(T1);
-        case -2:    DO_COL(T0);
-        case -1:    DO_COL(T1);
+            DO_COL();
+        case -15:    DO_COL();
+        case -14:    DO_COL();
+        case -13:    DO_COL();
+        case -12:    DO_COL();
+        case -11:    DO_COL();
+        case -10:    DO_COL();
+        case -9:    DO_COL();
+        case -8:    DO_COL();
+        case -7:    DO_COL();
+        case -6:    DO_COL();
+        case -5:    DO_COL();
+        case -4:    DO_COL();
+        case -3:    DO_COL();
+        case -2:    DO_COL();
+        case -1:    DO_COL();
         }
         if (--v) goto L1;
     }
@@ -728,7 +700,8 @@ R_DATA** fmap_prepare(RFACE* f, R_DATA **pool)
             {
                 uint8_t* d = D + t;
                 uint32_t c = f->T;
-                uint8_t i = c >> 8;
+                uint8_t i = c >> 16;
+                if (!(x & 1)) c >>= 8;
                 c &= 0xFF;
                 c |= c << 8;
                 c |= c << 16;
